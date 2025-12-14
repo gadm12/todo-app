@@ -1,4 +1,13 @@
-from flask import Flask, render_template, request, redirect, url_for, flash, send_file
+from flask import (
+    Flask,
+    render_template,
+    request,
+    redirect,
+    url_for,
+    flash,
+    send_file,
+    jsonify,
+)
 from flask_bcrypt import Bcrypt
 from flask_login import (
     LoginManager,
@@ -686,6 +695,27 @@ def delete_schedule(schedule_id):
     db.session.commit()
     flash("Schedule deleted successfully", "info")
     return redirect(url_for("schedules_list"))
+
+
+@app.route("/api/tasks")  # <-- Notice the "api" prefix
+@login_required
+def get_tasks_api():
+    tasks = Todo.query.filter_by(user_id=current_user.id).all()
+    # Convert database objects to a simple list of dictionaries
+    tasks_list = [{"id": t.id, "content": t.content} for t in tasks]
+    return jsonify(tasks_list)
+
+
+@app.route("/api/tasks/add", methods=["POST"])
+@login_required
+def add_task_api():
+    data = request.get_json()  # This grabs JSON, not Form data!
+
+    new_task = Todo(content=data["content"], user_id=current_user.id)
+    db.session.add(new_task)
+    db.session.commit()
+
+    return jsonify({"message": "Task added!", "id": new_task.id}), 201
 
 
 if __name__ == "__main__":

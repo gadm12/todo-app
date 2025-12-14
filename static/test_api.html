@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>My First API App</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 2rem;
+      }
+      .task {
+        padding: 10px;
+        border-bottom: 1px solid #ccc;
+      }
+      input {
+        padding: 5px;
+      }
+      button {
+        padding: 5px 10px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>API Task Manager</h1>
+
+    <div style="margin-bottom: 20px">
+      <input type="text" id="taskInput" placeholder="Enter a new task..." />
+      <button onclick="createNewTask()">Add Task</button>
+    </div>
+
+    <h3>Your Tasks:</h3>
+    <div id="taskList">Loading...</div>
+
+    <script>
+      // 1. GET: Fetch tasks and display them
+      async function loadTasks() {
+        const response = await fetch("/api/tasks");
+        const tasks = await response.json();
+
+        const listDiv = document.getElementById("taskList");
+        listDiv.innerHTML = ""; // Clear current list
+
+        tasks.forEach((task) => {
+          const item = document.createElement("div");
+          item.className = "task";
+          // Note: We use task.content because that's what your API sends
+          item.innerText = `ID: ${task.id} - ${task.content}`;
+          listDiv.appendChild(item);
+        });
+      }
+
+      // 2. POST: Send a new task to Flask
+      async function createNewTask() {
+        const input = document.getElementById("taskInput");
+        const text = input.value;
+
+        if (!text) return; // Don't send empty tasks
+
+        const response = await fetch("/api/tasks/add", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content: text }),
+        });
+
+        const result = await response.json();
+        console.log("Server replied:", result);
+
+        input.value = ""; // Clear the input box
+        loadTasks(); // Refresh the list immediately!
+      }
+
+      // Load tasks as soon as page opens
+      loadTasks();
+    </script>
+  </body>
+</html>
